@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Sistema Clínica Prode</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</head>
+
+<body class="bg-gray-100 flex items-center justify-center h-screen">
+    <div class="bg-white p-8 rounded-lg shadow-lg max-w-md w-full" x-data="loginForm()">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-indigo-600">ClinicaPro</h1>
+            <p class="text-gray-500 mt-2">Ingresa a tu cuenta</p>
+        </div>
+
+        <form @submit.prevent="submitLogin">
+            <div class="mb-4">
+                <label class="block text-gray-700 text-sm font-bold mb-2" for="username">Usuario</label>
+                <input x-model="username"
+                    class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline focus:border-indigo-500"
+                    id="username" type="text" placeholder="Usuario" required>
+            </div>
+            <div class="mb-6">
+                <label class="block text-gray-700 text-sm font-bold mb-2" for="password">Contraseña</label>
+                <input x-model="password"
+                    class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 mb-3 leading-tight focus:outline-none focus:shadow-outline focus:border-indigo-500"
+                    id="password" type="password" placeholder="******************" required>
+            </div>
+            <div class="flex items-center justify-between">
+                <button
+                    class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline w-full transition duration-300"
+                    type="submit" :disabled="loading">
+                    <span x-show="!loading">Ingresar</span>
+                    <span x-show="loading">Cargando...</span>
+                </button>
+            </div>
+            <p x-show="error" x-text="error" class="text-red-500 text-xs italic mt-4 text-center"></p>
+            <p x-show="success" class="text-green-500 text-xs font-bold mt-4 text-center">✅ Login exitoso!
+                Redirigiendo...</p>
+        </form>
+    </div>
+
+    <script>
+        function loginForm() {
+            return {
+                username: '',
+                password: '',
+                loading: false,
+                error: '',
+                success: false,
+                async submitLogin() {
+                    this.loading = true;
+                    this.error = '';
+                    this.success = false;
+
+                    const formData = new FormData();
+                    formData.append('username', this.username);
+                    formData.append('password', this.password);
+
+                    try {
+                        const response = await fetch('/auth/login', {
+                            method: 'POST',
+                            body: formData
+                        });
+
+                        if (response.ok) {
+                            const data = await response.json();
+                            console.log('Token recibido:', data.access_token);
+                            localStorage.setItem('token', data.access_token);
+                            console.log('Token guardado en localStorage');
+                            this.success = true;
+
+                            // Esperar 500ms antes de redirigir para confirmar el guardado
+                            setTimeout(() => {
+                                window.location.href = '/dashboard';
+                            }, 500);
+                        } else {
+                            const data = await response.json();
+                            this.error = data.detail || 'Error al iniciar sesión';
+                        }
+                    } catch (e) {
+                        console.error('Error de conexión:', e);
+                        this.error = 'Error de conexión: ' + e.message;
+                    } finally {
+                        this.loading = false;
+                    }
+                }
+            }
+        }
+
+        // Limpiar cualquier token antiguo al cargar la página de login
+        if (window.location.pathname === '/login') {
+            console.log('Limpiando localStorage en página de login...');
+            localStorage.clear();
+        }
+    </script>
+</body>
+
+</html>

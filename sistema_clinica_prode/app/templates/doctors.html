@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Médicos - Sistema Clínica Prode{% endblock %}
+
+{% block content %}
+<div x-data="doctorsCRUD()">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-3xl font-bold text-gray-900">Médicos</h1>
+        <button @click="openModal()"
+            class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded flex items-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd"
+                    d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v2H7a1 1 0 100 2h2v2a1 1 0 102 0v-2h2a1 1 0 100-2h-2V7z"
+                    clip-rule="evenodd" />
+            </svg>
+            Nuevo Médico
+        </button>
+    </div>
+
+    <!-- Search -->
+    <div class="bg-white p-4 rounded-lg shadow mb-6">
+        <input type="search" x-model="search"
+            class="py-2 text-sm text-gray-900 bg-gray-100 rounded-md pl-4 focus:outline-none focus:bg-white w-full"
+            placeholder="Buscar médico..." autocomplete="off">
+    </div>
+
+    <!-- Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <template x-for="medico in filteredMedicos" :key="medico.id">
+            <div class="bg-white rounded-lg shadow p-6 flex flex-col items-center text-center">
+                <div class="h-24 w-24 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-500 text-3xl font-bold mb-4"
+                    x-text="medico.nombre.charAt(0)"></div>
+                <h3 class="text-lg font-medium text-gray-900" x-text="'Dr. ' + medico.nombre + ' ' + medico.apellido">
+                </h3>
+                <p class="text-sm text-gray-500" x-text="medico.especialidad"></p>
+                <div class="mt-4 flex space-x-3">
+                    <button @click="editMedico(medico)"
+                        class="text-indigo-600 hover:text-indigo-900 text-sm font-medium">Editar</button>
+                    <button @click="deleteMedico(medico.id)"
+                        class="text-red-600 hover:text-red-900 text-sm font-medium">Eliminar</button>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    <!-- Modal -->
+    <div x-show="isModalOpen" class="fixed z-10 inset-0 overflow-y-auto" x-cloak>
+        <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <div x-show="isModalOpen" class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity"></div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
+            <div x-show="isModalOpen"
+                class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                <form @submit.prevent="saveMedico">
+                    <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                        <h3 class="text-lg leading-6 font-medium text-gray-900"
+                            x-text="isEditing ? 'Editar Médico' : 'Nuevo Médico'"></h3>
+                        <div class="mt-4 grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6">
+                            <div class="sm:col-span-3">
+                                <label class="block text-sm font-medium text-gray-700">Nombre</label>
+                                <input type="text" x-model="form.nombre"
+                                    class="mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md" required>
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label class="block text-sm font-medium text-gray-700">Apellido</label>
+                                <input type="text" x-model="form.apellido"
+                                    class="mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md" required>
+                            </div>
+                            <div class="sm:col-span-6">
+                                <label class="block text-sm font-medium text-gray-700">Especialidad</label>
+                                <input type="text" x-model="form.especialidad"
+                                    class="mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md" required>
+                            </div>
+                            <div class="sm:col-span-6">
+                                <label class="block text-sm font-medium text-gray-700">Matrícula</label>
+                                <input type="text" x-model="form.matricula"
+                                    class="mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                        <button type="submit"
+                            class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-indigo-600 text-base font-medium text-white hover:bg-indigo-700 sm:ml-3 sm:w-auto sm:text-sm">Guardar</button>
+                        <button @click="isModalOpen = false" type="button"
+                            class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">Cancelar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function doctorsCRUD() {
+        return {
+            medicos: [],
+            search: '',
+            isModalOpen: false,
+            isEditing: false,
+            form: { id: null, nombre: '', apellido: '', especialidad: '', matricula: '' },
+            async init() {
+                await this.fetchMedicos();
+            },
+            async fetchMedicos() {
+                const token = localStorage.getItem('token');
+                const response = await fetch('/medicos/', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (response.ok) {
+                    this.medicos = await response.json();
+                }
+            },
+            get filteredMedicos() {
+                if (this.search === '') return this.medicos;
+                const term = this.search.toLowerCase();
+                return this.medicos.filter(m => m.nombre.toLowerCase().includes(term) || m.apellido.toLowerCase().includes(term) || m.especialidad.toLowerCase().includes(term));
+            },
+            openModal() {
+                this.isEditing = false;
+                this.form = { id: null, nombre: '', apellido: '', especialidad: '', matricula: '' };
+                this.isModalOpen = true;
+            },
+            editMedico(medico) {
+                this.isEditing = true;
+                this.form = { ...medico };
+                this.isModalOpen = true;
+            },
+            async saveMedico() {
+                const token = localStorage.getItem('token');
+                const url = this.isEditing ? `/medicos/${this.form.id}` : '/medicos/';
+                const method = this.isEditing ? 'PATCH' : 'POST';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(this.form)
+                });
+
+                if (response.ok) {
+                    await this.fetchMedicos();
+                    this.isModalOpen = false;
+                } else {
+                    alert('Error al guardar médico');
+                }
+            },
+            async deleteMedico(id) {
+                if (!confirm('¿Eliminar médico?')) return;
+                const token = localStorage.getItem('token');
+                const response = await fetch(`/medicos/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+                if (response.ok) await this.fetchMedicos();
+            }
+        }
+    }
+</script>
+{% endblock %}
